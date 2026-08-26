@@ -38,6 +38,7 @@ type ClienteReporte = {
 
 const money = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 0 });
 const ADMIN_PIN = process.env.NEXT_PUBLIC_ADMIN_PEDIDOS_PIN || "2026";
+const PEDIDOS_PAGE_SIZE = 1000;
 
 function precio(valor: number | null | undefined) {
   return money.format(Math.round(Number(valor || 0)));
@@ -365,30 +366,47 @@ export default function AdminPedidosPage() {
   const cargarPedidos = useCallback(async (silencioso = false) => {
     if (!silencioso) setCargando(true);
 
-    let query = supabase
-      .from("pedidos")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .neq("estado", "eliminado")
-      .limit(filtroReporte === "todos" ? 500 : 300);
-
     const ahora = new Date();
-    if (filtroReporte === "hoy") {
-      query = query.gte("created_at", inicioDelDia(ahora).toISOString());
-    }
-    if (filtroReporte === "mes") {
-      query = query
-        .gte("created_at", inicioDelMesClave(mesReporte).toISOString())
-        .lt("created_at", mesSiguiente(mesReporte).toISOString());
+    const todosLosPedidos: Pedido[] = [];
+    let pagina = 0;
+    let errorCargaPedidos = "";
+
+    while (true) {
+      const desde = pagina * PEDIDOS_PAGE_SIZE;
+      const hasta = desde + PEDIDOS_PAGE_SIZE - 1;
+      let query = supabase
+        .from("pedidos")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .neq("estado", "eliminado")
+        .range(desde, hasta);
+
+      if (filtroReporte === "hoy") {
+        query = query.gte("created_at", inicioDelDia(ahora).toISOString());
+      }
+      if (filtroReporte === "mes") {
+        query = query
+          .gte("created_at", inicioDelMesClave(mesReporte).toISOString())
+          .lt("created_at", mesSiguiente(mesReporte).toISOString());
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        errorCargaPedidos = error.message;
+        break;
+      }
+
+      const paginaPedidos = (data || []) as Pedido[];
+      todosLosPedidos.push(...paginaPedidos);
+      if (paginaPedidos.length < PEDIDOS_PAGE_SIZE) break;
+      pagina += 1;
     }
 
-    const { data, error } = await query;
-
-    if (error) {
-      setErrorCarga(error.message);
-    } else if (Array.isArray(data)) {
+    if (errorCargaPedidos) {
+      setErrorCarga(errorCargaPedidos);
+    } else {
       setErrorCarga("");
-      setPedidos(data as Pedido[]);
+      setPedidos(todosLosPedidos);
       setHayActualizacion(false);
     }
     if (!silencioso) setCargando(false);
@@ -781,7 +799,7 @@ export default function AdminPedidosPage() {
             </div>
           </div>
           <p className="m-0 text-sm font-bold text-slate-600">
-            Envios cobrados: {montoAdmin(totalEnvios)}{filtroReporte === "todos" ? " - Mostrando hasta 500 pedidos" : ""}
+            Envios cobrados: {montoAdmin(totalEnvios)}
           </p>
           {vistaReporte === "clientes" && clientesReporte.length > 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white p-3">
