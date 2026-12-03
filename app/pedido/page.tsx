@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 const WHATSAPP_NEGOCIO = "5493496550978";
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const COSTO_ENVIO = 1500;
+const COSTO_ENVIO = 1800;
 const PEDIDO_SCRIPT_VERSION = "datos-obligatorios-1";
 
 export default function PedidoPage() {

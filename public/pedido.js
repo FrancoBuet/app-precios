@@ -4,7 +4,7 @@
   const WHATSAPP_NEGOCIO = params.get("whatsapp") || "5493496550978";
   const SUPABASE_URL = params.get("supabaseUrl") || "";
   const SUPABASE_ANON_KEY = params.get("supabaseKey") || "";
-  const COSTO_ENVIO = Number(params.get("envio") || 1500);
+  const COSTO_ENVIO = Number(params.get("envio") || 1800);
   const PRODUCTOS_PRUEBA = [
     { id: -1, nombre: "PAPAS", presentacion: "KG", kilos: 1, precio: 900, mostrar_publico: true },
     { id: -2, nombre: "CEBOLLA", presentacion: "KG", kilos: 1, precio: 850, mostrar_publico: true },
